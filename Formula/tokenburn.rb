@@ -9,7 +9,10 @@ class Tokenburn < Formula
   depends_on macos: :sonoma
 
   def install
-    system "swift", "build", "-c", "release"
+    # Homebrew's own build sandbox wraps this `system` call; SwiftPM separately sandboxes its
+    # manifest-compilation step, and nested sandbox_apply calls are rejected by the kernel.
+    # --disable-sandbox turns off SwiftPM's inner sandbox, relying on Homebrew's outer one instead.
+    system "swift", "build", "--disable-sandbox", "-c", "release"
 
     app = prefix/"TokenBurn.app"
     (app/"Contents/MacOS").mkpath
