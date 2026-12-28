@@ -1,14 +1,18 @@
 class Tokenburn < Formula
   desc "Native macOS menu bar app for Claude Code / Codex usage limits and cost tracking"
   homepage "https://github.com/dethok/tokenburn"
-  url "https://github.com/dethok/tokenburn/archive/refs/tags/v1.0.0.tar.gz"
-  sha256 "52bcd52914f092ae0d5a937356c4bc9e381487f2272a3633a428c435578c14e4"
+  url "https://github.com/dethok/tokenburn/archive/refs/tags/v1.1.0.tar.gz"
+  sha256 "f3fe574fd98911960a5295cb0e78ae1e8c8652bb754f47c53176fa428c68610a"
   license "MIT"
 
-  depends_on xcode: :build
-  depends_on macos: :sonoma
+  depends_on macos: :sequoia
 
   def install
+    swift = Utils.safe_popen_read("swift", "--version")[/Swift version (\d+\.\d+)/, 1]
+    if swift.nil? || Version.new(swift) < Version.new("6.2")
+      odie "TokenBurn needs Swift 6.2 or later. Install Xcode 26 or Command Line Tools 26 (xcode-select --install)."
+    end
+
     # Homebrew's own build sandbox wraps this `system` call; SwiftPM separately sandboxes its
     # manifest-compilation step, and nested sandbox_apply calls are rejected by the kernel.
     # --disable-sandbox turns off SwiftPM's inner sandbox, relying on Homebrew's outer one instead.
@@ -43,23 +47,28 @@ class Tokenburn < Formula
     PLIST
     system "codesign", "--force", "--deep", "--sign", "-", app
 
-    # `tokenburn` on PATH launches the installed .app's executable directly (it's a menu-bar-only
-    # app - LSUIElement - so there's no Dock/Finder affordance without this or a manual symlink;
-    # see caveats).
+    # No arguments: open the app detached, so closing the terminal doesn't quit it.
     (bin/"tokenburn").write <<~SH
       #!/bin/bash
-      exec "#{opt_prefix}/TokenBurn.app/Contents/MacOS/TokenBurn" "$@"
+      if [ $# -gt 0 ]; then
+        exec "#{opt_prefix}/TokenBurn.app/Contents/MacOS/TokenBurn" "$@"
+      fi
+      exec /usr/bin/open "#{opt_prefix}/TokenBurn.app"
     SH
   end
 
   def caveats
     <<~EOS
-      TokenBurn is a menu bar app (no Dock icon, LSUIElement). Launch it with:
+      TokenBurn is a menu bar app with no Dock icon. Start it with:
         tokenburn
 
-      To make it show up in Spotlight/Launchpad and enable "Launch at Login" from a stable path,
-      symlink the bundle into /Applications:
+      To start it from Finder, link it into Applications:
         ln -s "#{opt_prefix}/TokenBurn.app" /Applications/TokenBurn.app
+
+      To start it at login, tick Launch at Login in its panel.
+
+      After an upgrade, quit the running copy, start it again, and check that
+      Launch at Login is still ticked.
     EOS
   end
 
