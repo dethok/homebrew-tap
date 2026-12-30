@@ -1,8 +1,8 @@
 class Tokenburn < Formula
   desc "Native macOS menu bar app for Claude Code / Codex usage limits and cost tracking"
   homepage "https://github.com/dethok/tokenburn"
-  url "https://github.com/dethok/tokenburn/archive/refs/tags/v1.1.0.tar.gz"
-  sha256 "f3fe574fd98911960a5295cb0e78ae1e8c8652bb754f47c53176fa428c68610a"
+  url "https://github.com/dethok/tokenburn/archive/refs/tags/v1.1.1.tar.gz"
+  sha256 "c862e8e26680c2f685ed20bca5c0a78d4c6e7d43e05968ae171b6f27ce33a1dd"
   license "MIT"
 
   depends_on macos: :sequoia
