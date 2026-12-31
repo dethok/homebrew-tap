@@ -1,8 +1,8 @@
 class Tokenburn < Formula
   desc "Native macOS menu bar app for Claude Code / Codex usage limits and cost tracking"
   homepage "https://github.com/dethok/tokenburn"
-  url "https://github.com/dethok/tokenburn/archive/refs/tags/v1.1.1.tar.gz"
-  sha256 "c862e8e26680c2f685ed20bca5c0a78d4c6e7d43e05968ae171b6f27ce33a1dd"
+  url "https://github.com/dethok/tokenburn/archive/refs/tags/v1.1.2.tar.gz"
+  sha256 "db1988996f2ed1964ffdca771256519410e6c80061f82d98b872d0caa7699693"
   license "MIT"
 
   depends_on macos: :sequoia
@@ -10,8 +10,11 @@ class Tokenburn < Formula
   def install
     swift = Utils.safe_popen_read("swift", "--version")[/Swift version (\d+\.\d+)/, 1]
     if swift.nil? || Version.new(swift) < Version.new("6.2")
-      odie "TokenBurn needs Swift 6.2 or later. Install Xcode 26 or Command Line Tools 26 (xcode-select --install)."
+      odie "TokenBurn needs Swift 6.2 or later. On macOS 26 or later, run xcode-select --install or update the Command Line Tools in Software Update. On macOS 15, move Xcode 26.3 from https://developer.apple.com/download/all to Applications, open it once, then run sudo xcode-select -s /Applications/Xcode.app"
     end
+
+    # Homebrew prefers the Command Line Tools' SDK, which can be older than the selected Xcode's Swift; use the SDK that comes with it.
+    ENV["SDKROOT"] = Utils.safe_popen_read("/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-path").chomp
 
     # Homebrew's own build sandbox wraps this `system` call; SwiftPM separately sandboxes its
     # manifest-compilation step, and nested sandbox_apply calls are rejected by the kernel.
